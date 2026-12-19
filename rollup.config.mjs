@@ -3,9 +3,9 @@
 import typescript from '@rollup/plugin-typescript';
 import resolve from '@rollup/plugin-node-resolve';
 import banner2 from 'rollup-plugin-banner2';
-import { terser } from 'rollup-plugin-terser';
+import terser from '@rollup/plugin-terser';
 
-import packageJson from './package.json';
+import packageJson from './package.json' with { type: 'json' };
 
 const version = packageJson.version;
 
