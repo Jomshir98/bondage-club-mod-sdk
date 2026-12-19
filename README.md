@@ -22,7 +22,7 @@ import bcModSDK from 'bondage-club-mod-sdk';
 
 ## Example usage
 
-```ts
+```js
 const modApi = bcModSDK.registerMod({
 	name: 'MyExMod',
 	fullName: 'My example mod',
@@ -41,6 +41,31 @@ modApi.hookFunction('SpeechGarble', 4, (args, next) => {
 	// Return modified result by adding original text after the garbled text
 	return garbledText + ' <> ' + originalText;
 });
+```
+
+## Rolling back a feature
+
+If a `patchFunction` call fails, that call is discarded and an exception is thrown. Earlier hooks and patches for the same feature stay applied, so undo those yourself. Keep each hook's remover, and remove a successful patch either by calling `modApi.removePatches` if you're certain your mod doesn't have multiple places patching the same function, or by calling `patchFunction` again with the same key and `null`. Nulling a key that is not currently applied is safe, as it is ignored.
+
+```js
+let unhookMessage;
+try {
+	unhookMessage = modApi.hookFunction('ChatRoomMessage', 5, (args, next) => next(args));
+
+	modApi.patchFunction('ChatRoomMessage', {
+		'some place to patch': 'replacement',
+	});
+
+	modApi.patchFunction('DrawProcess', {
+		'other place to patch': 'other replacement',
+	});
+} catch (err) {
+	unhookMessage?.();
+	modApi.patchFunction('ChatRoomMessage', {
+		'some place to patch': null,
+	});
+	console.log("Failed to enable some feature");
+}
 ```
 
 For full API documentation see `.d.ts` file in latest release.

@@ -16,6 +16,7 @@ interface IPatchedFunctionPrecomputed {
 	readonly hooks: readonly IHookData[];
 	readonly patches: ReadonlyMap<string, string>;
 	readonly patchesSources: ReadonlySet<string>;
+	readonly unapplied: readonly string[];
 	readonly enter: (args: any[]) => any;
 	readonly final: (...args: any[]) => any;
 }
@@ -50,19 +51,21 @@ function MakePatchRouter(data: IPatchedFunctionData): (...args: any[]) => any {
 	};
 }
 
-function ApplyPatches(original: (...args: any[]) => any, patches: Map<string, string>): (...args: any[]) => any {
+function ApplyPatches(original: (...args: any[]) => any, patches: Map<string, string>): { final: (...args: any[]) => any; unapplied: readonly string[]; } {
+	const unapplied: string[] = [];
 	if (patches.size === 0) {
-		return original;
+		return { final: original, unapplied };
 	}
 	let fnStr = original.toString().replaceAll('\r\n', '\n');
 	for (const [k, v] of patches.entries()) {
 		if (!fnStr.includes(k)) {
+			unapplied.push(k);
 			WarnUnique(`ModSDK: Patching ${original.name}: Patch ${k} not applied`);
 		}
 		fnStr = fnStr.replaceAll(k, v);
 	}
 	// eslint-disable-next-line no-eval
-	return window.eval(`(${fnStr})`);
+	return { final: window.eval(`(${fnStr})`), unapplied };
 }
 
 function UpdatePatchedFunction(data: IPatchedFunctionDataBase): IPatchedFunctionPrecomputed {
@@ -90,7 +93,7 @@ function UpdatePatchedFunction(data: IPatchedFunctionDataBase): IPatchedFunction
 	}
 
 	hooks.sort((a, b) => b.priority - a.priority);
-	const final = ApplyPatches(data.original, patches);
+	const { final, unapplied } = ApplyPatches(data.original, patches);
 
 	let next: (this: any, nextargs: any[]) => any = function (args) {
 		const onExit = sdkApi.errorReporterHooks.hookChainExit?.(data.name, patchesSources);
@@ -120,6 +123,7 @@ function UpdatePatchedFunction(data: IPatchedFunctionDataBase): IPatchedFunction
 		hooks,
 		patches,
 		patchesSources,
+		unapplied,
 		enter: next,
 		final,
 	};
