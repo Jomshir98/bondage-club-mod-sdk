@@ -2,5 +2,5 @@
 declare const VERSION: string;
 
 declare interface Window {
-	bcModSdk: import('api').ModSDKGlobalAPI;
+	bcModSdk: import('./api').ModSDKGlobalAPI;
 }
