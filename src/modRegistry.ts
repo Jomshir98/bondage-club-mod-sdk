@@ -137,9 +137,12 @@ export function RegisterMod(info: ModSDKModInfo, options?: ModSDKModOptions): Mo
 			if (!IsObject(patches)) {
 				ThrowError(`Mod ${descriptor} failed to patch function '${functionName}': Expected patches object, got ${typeof patches}`);
 			}
+			const previous = new Map(functionPatchInfo.patches);
+			const submitted: string[] = [];
 			for (const [k, v] of Object.entries(patches)) {
 				if (typeof v === 'string') {
 					functionPatchInfo.patches.set(k, v);
+					submitted.push(k);
 				} else if (v === null) {
 					functionPatchInfo.patches.delete(k);
 				} else {
@@ -147,6 +150,13 @@ export function RegisterMod(info: ModSDKModInfo, options?: ModSDKModOptions): Mo
 				}
 			}
 			UpdateAllPatches();
+			const unapplied = new Set(functionData.precomputed.unapplied);
+			const failed = submitted.filter((k) => unapplied.has(k));
+			if (failed.length > 0) {
+				functionPatchInfo.patches = previous;
+				UpdateAllPatches();
+				ThrowError(`Mod ${descriptor} failed to patch function '${functionName}': Patch not applied:\n${failed.join('\n')}`);
+			}
 		}),
 		removePatches: wrapModCall('removePatches', (functionName: string): void => {
 			if (typeof functionName !== 'string' || !functionName) {

@@ -76,6 +76,9 @@ export interface ModSDKModAPI {
 	 *
 	 * Patches from multiple calls are merged; where key matches the older one is replaced.
 	 * Specifying value of `null` removes patch with this key.
+	 *
+	 * Throws if any patch string from this call is not found when the merged patches are applied.
+	 * The call is then discarded and previously registered patches for this mod are left unchanged.
 	 */
 	patchFunction<TFunctionName extends string>(
 		functionName: TFunctionName,
